@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantfolio"
+version = "0.1.0"
+description = "From-scratch portfolio construction library: mean-variance, Black-Litterman (asset & factor space), Entropy Pooling, pluggable risk measures/constraints, convex + evolutionary engines, Pareto frontiers, and walk-forward point-in-time backtesting."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Joao Abrantes" }]
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scipy>=1.11",
+    "cvxpy>=1.4",
+    "pymoo>=0.6",
+    "matplotlib>=3.8",
+    "yfinance>=0.2.40",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.4",
+    # Test-only parity references. NEVER imported by src/quantfolio.
+    "riskfolio-lib>=6",
+    "pyportfolioopt>=1.5",
+    "nbstripout",
+    "jupyter",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning:pypfopt.*",
+    "ignore::DeprecationWarning:riskfolio.*",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "NPY", "B"]
+ignore = [
+    "E501", # long lines in formulas/docstrings
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
