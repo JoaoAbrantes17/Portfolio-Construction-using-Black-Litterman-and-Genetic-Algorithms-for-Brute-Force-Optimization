@@ -319,10 +319,22 @@ class MeasureBound(Constraint):
         self.measure: RiskMeasure = get_measure(measure, **params)
         self.cap = float(cap)
         self.convex = self.measure.convex
-        self.supports_ratio = self.measure.homogeneous
+        from .risk import Relative
+
+        self._relative = isinstance(self.measure, Relative)
+        # relative measures with a homogeneous inner ARE ratio-safe: the benchmark
+        # constant homogenizes as w_b * k, i.e. rho_inner(w - w_b k) <= cap k
+        self.supports_ratio = self.measure.homogeneous or (
+            self._relative and self.measure.inner.homogeneous
+        )
 
     def residuals_cvx(self, w, ctx, scale=1.0):
-        expr, aux = self.measure.cvx(w, ctx)
+        if self._relative and not (np.isscalar(scale) and scale == 1.0):
+            if ctx.w_benchmark is None:
+                raise ValueError("Relative MeasureBound needs ctx.w_benchmark")
+            expr, aux = self.measure.inner.cvx(w - ctx.w_benchmark * scale, ctx)
+        else:
+            expr, aux = self.measure.cvx(w, ctx)
         return [], [expr - self.cap * scale], aux
 
     def residuals_np(self, w, ctx):
